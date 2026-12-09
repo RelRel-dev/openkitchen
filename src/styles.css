@@ -555,3 +555,43 @@ fieldset.field legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
 .bottom button { padding: 12px 4px; }
 .week-head h2 { white-space: nowrap; }
 .week-goals { margin: 2px 0 0; color: var(--ink-soft); font-size: 14px; }
+
+/* ---------- Portions and leftovers ---------- */
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.field-label { font-weight: 700; margin: 16px 0 8px; }
+.lead.small { font-size: 14px; margin-top: -8px; }
+.portions {
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin: 12px 0 4px;
+}
+.stepper { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; }
+.stepper-label { font-weight: 700; }
+.stepper-ctl { display: flex; align-items: center; gap: 4px; border: 1.5px solid var(--line); border-radius: 999px; padding: 2px; background: var(--cream); }
+.stepper-ctl button {
+  width: 34px; height: 34px; border-radius: 50%; border: 0;
+  background: var(--powder); color: var(--cobalt-deep); font-size: 20px; font-weight: 800; line-height: 1;
+}
+.stepper-ctl button:disabled { background: transparent; color: var(--line); cursor: default; }
+.stepper-ctl output { min-width: 28px; text-align: center; font-weight: 800; font-size: 17px; }
+.portions-line { margin: 6px 0 0; font-size: 14px; color: var(--ink-soft); }
+
+.leftovers { margin-bottom: 16px; }
+.leftovers h2 { font-size: 20px; margin: 0 0 8px; }
+.leftovers ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.leftovers li {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--paper); border: 1.5px solid var(--line); border-left: 6px solid var(--cobalt);
+  border-radius: var(--radius-sm); padding: 12px;
+}
+.leftovers li.soon { border-left-color: var(--butter); }
+.leftovers li.late { border-left-color: var(--navy); }
+.lo-text { display: grid; gap: 2px; min-width: 0; }
+.lo-title { font-weight: 800; }
+.lo-meta { color: var(--ink-soft); font-size: 14px; }
+.lo-by { font-size: 14px; font-weight: 700; }
+.late .lo-by { color: var(--navy); }
+.lo-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.primary.small, .ghost.small { padding: 8px 12px; font-size: 14px; }

@@ -13,6 +13,9 @@ function ing(list) {
   })
 }
 
+// How many portions each starter recipe makes as written.
+const SERVINGS = {"chicken-rice-broccoli": 4, "rice-cooker-chicken": 4, "spaghetti-tomato": 3, "spaghetti-meat-sauce": 4, "creamy-chicken-penne": 4, "creamy-tomato-penne": 3, "cajun-chicken-pasta": 3, "salmon-rice-veg": 2, "honey-garlic-salmon": 2, "butter-steak": 2, "steak-potatoes": 2, "roast-sweet-potatoes": 3, "garlic-mash": 4, "dutch-oven-chicken-potatoes": 4, "chicken-sweet-potato-bowl": 2, "garlic-butter-veg": 3, "sheet-pan-salmon": 2, "egg-fried-rice": 2, "steak-bites-rice": 3}
+
 const R = (id, title, minutes, gear, dishes, shape, ingredients, steps, extra = {}) => ({
   id: 'starter-' + id,
   source: 'starter',
@@ -23,6 +26,7 @@ const R = (id, title, minutes, gear, dishes, shape, ingredients, steps, extra = 
   shape,
   ingredients: ing(ingredients),
   steps,
+  servings: SERVINGS[id] || 2,
   ...extra,
 })
 
@@ -264,4 +268,56 @@ export function fromMealDb(meal) {
 export const GEAR_LABEL = {
   'rice-cooker': 'Rice cooker', oven: 'Oven', 'dutch-oven': 'Dutch oven', skillet: 'Skillet', saucepan: 'Saucepan',
   'sheet-pan': 'Sheet pan', 'stock-pot': 'Stock pot', microwave: 'Microwave', 'air-fryer': 'Air fryer', blender: 'Blender',
+}
+
+// ---------- portions ----------
+const UNICODE_FRACTIONS = { '¼': 0.25, '½': 0.5, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 0.125 }
+const NICE = [[0, ''], [0.25, '¼'], [1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [0.75, '¾'], [1, '']]
+
+function parseNumber(str) {
+  str = str.trim()
+  for (const [ch, v] of Object.entries(UNICODE_FRACTIONS)) {
+    if (str.endsWith(ch)) {
+      const whole = str.slice(0, -ch.length).trim()
+      return (whole ? Number(whole) : 0) + v
+    }
+  }
+  const mixed = str.match(/^(\d+)\s+(\d+)\/(\d+)$/)
+  if (mixed) return Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3])
+  const frac = str.match(/^(\d+)\/(\d+)$/)
+  if (frac) return Number(frac[1]) / Number(frac[2])
+  return Number(str)
+}
+
+export function formatAmount(n) {
+  if (n >= 10) return String(Math.round(n))
+  const whole = Math.floor(n)
+  const rest = n - whole
+  let best = NICE[0]
+  for (const cand of NICE) if (Math.abs(cand[0] - rest) < Math.abs(best[0] - rest)) best = cand
+  const w = best[0] === 1 ? whole + 1 : whole
+  if (!best[1]) return String(w || (n > 0 ? '¼' : '0'))
+  return w ? `${w}${best[1]}` : best[1]
+}
+
+const NUM = String.raw`(\d+\s+\d+\/\d+|\d+\/\d+|\d*\.?\d+\s*[¼½¾⅓⅔⅛]|[¼½¾⅓⅔⅛]|\d*\.?\d+)`
+const LEADING = new RegExp(`^${NUM}(\\s*(?:-|to)\\s*${NUM})?`)
+
+// "1.5 cups" x 2 -> "3 cups". Amounts without a number ("pinch", "to taste") stay as written.
+export function scaleQty(qty, factor) {
+  if (!qty || factor === 1) return qty
+  const m = qty.match(LEADING)
+  if (!m) return qty
+  const a = parseNumber(m[1])
+  if (!Number.isFinite(a)) return qty
+  let out = formatAmount(a * factor)
+  if (m[3]) {
+    const b = parseNumber(m[3])
+    if (Number.isFinite(b)) out += ` to ${formatAmount(b * factor)}`
+  }
+  return out + qty.slice(m[0].length)
+}
+
+export function servingsOf(recipe) {
+  return recipe.servings || (recipe.source === 'found' ? 4 : 2)
 }

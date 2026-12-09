@@ -115,6 +115,7 @@ function lines(text) {
 function RecipeForm({ gear, dispatch, onClose }) {
   const [title, setTitle] = useState('')
   const [minutes, setMinutes] = useState('')
+  const [serves, setServes] = useState('2')
   const [ingText, setIngText] = useState('')
   const [stepText, setStepText] = useState('')
   const [picked, setPicked] = useState([])
@@ -130,6 +131,7 @@ function RecipeForm({ gear, dispatch, onClose }) {
         source: 'mine',
         title: title.trim(),
         minutes: Number(minutes) || null,
+        servings: Number(serves) || 2,
         gear: picked,
         dishes: Math.max(1, picked.length),
         shape,
@@ -145,7 +147,10 @@ function RecipeForm({ gear, dispatch, onClose }) {
   return (
     <Sheet title="Write a recipe" onClose={onClose} tall>
       <label className="field"><span>Name</span><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Mom’s smothered chicken" /></label>
-      <label className="field"><span>Minutes</span><input inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value.replace(/\D/g, ''))} placeholder="30" /></label>
+      <div className="field-row">
+        <label className="field"><span>Minutes</span><input inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value.replace(/\D/g, ''))} placeholder="30" /></label>
+        <label className="field"><span>Serves</span><input inputMode="numeric" value={serves} onChange={(e) => setServes(e.target.value.replace(/\D/g, ''))} placeholder="2" /></label>
+      </div>
       <label className="field"><span>Ingredients, one per line</span><textarea rows={6} value={ingText} onChange={(e) => setIngText(e.target.value)} placeholder={'Chicken thighs\nRice\nOnions'} /></label>
       <label className="field"><span>Steps, one per line</span><textarea rows={6} value={stepText} onChange={(e) => setStepText(e.target.value)} /></label>
       <fieldset className="field">

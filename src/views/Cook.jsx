@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { checkRecipe, gearOk, goalFit, scoreRecipe, GOALS } from '../recipes.js'
 import { metaLine } from './RecipeSheet.jsx'
+import Leftovers from './Leftovers.jsx'
 
 const DAY = 864e5
 const FILTERS = [
@@ -23,7 +24,7 @@ export function weekSummary(events) {
   let p = 0, v = 0, heavy = 0
   for (const e of events) {
     if (e.time < from) break
-    if (e.type !== 'cooked' && e.type !== 'ate_out') continue
+    if (e.type !== 'cooked' && e.type !== 'ate_out' && e.type !== 'ate_leftovers') continue
     const day = days[Math.floor((new Date(e.time).setHours(0, 0, 0, 0) - from) / DAY)]
     if (!day) continue
     if (e.type === 'ate_out') day.out++
@@ -57,7 +58,7 @@ export function feelingsFrom(events) {
   return out
 }
 
-export default function Cook({ recipes, items, gear, goals, events, dispatch, onOpen, onGoTo }) {
+export default function Cook({ recipes, items, gear, goals, events, leftovers, dispatch, onOpen, onGoTo }) {
   const [filter, setFilter] = useState('all')
   const week = useMemo(() => weekSummary(events), [events])
   const feelings = useMemo(() => feelingsFrom(events), [events])
@@ -80,6 +81,7 @@ export default function Cook({ recipes, items, gear, goals, events, dispatch, on
 
   return (
     <div className="cook">
+      <Leftovers leftovers={leftovers} dispatch={dispatch} compact />
       <section className="week" aria-label="This week">
         <div className="week-head">
           <h2>This week</h2>
@@ -96,7 +98,7 @@ export default function Cook({ recipes, items, gear, goals, events, dispatch, on
           ))}
         </ol>
         <p className="week-line">
-          {week.home} home-cooked, {week.out} out. {nudge(week, goals)}
+          {week.home} home {week.home === 1 ? "meal" : "meals"}, {week.out} out. {nudge(week, goals)}
         </p>
         <div className="legend" aria-hidden="true">
           <span><i className="plate home" /> Cooked</span>

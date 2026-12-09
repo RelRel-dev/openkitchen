@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { PLACES, SUGGESTIONS } from '../store.js'
 import { Sheet, LevelPicker } from '../ui.jsx'
+import Leftovers from './Leftovers.jsx'
 
-export default function Kitchen({ items, dispatch }) {
+export default function Kitchen({ items, leftovers, dispatch }) {
   const [place, setPlace] = useState('fridge')
   const [draft, setDraft] = useState('')
   const [editingId, setEditingId] = useState(null)
@@ -12,8 +13,8 @@ export default function Kitchen({ items, dispatch }) {
     .filter((i) => i.where === place)
     .sort((a, b) => order[a.level] - order[b.level] || a.name.localeCompare(b.name))
   const names = new Set(here.map((i) => i.name.toLowerCase()))
-  const ideas = SUGGESTIONS[place].filter((s) => !names.has(s.toLowerCase()))
-  const placeLabel = PLACES.find((p) => p.id === place).label
+  const ideas = (SUGGESTIONS[place] || []).filter((s) => !names.has(s.toLowerCase()))
+  const placeLabel = PLACES.find((p) => p.id === place)?.label || 'Leftovers'
   const editing = items.find((i) => i.id === editingId)
 
   function add(e) {
@@ -35,7 +36,13 @@ export default function Kitchen({ items, dispatch }) {
             </button>
           )
         })}
+        <button role="tab" aria-selected={place === 'leftovers'} className={place === 'leftovers' ? 'on' : ''} onClick={() => setPlace('leftovers')}>
+          Leftovers
+          {leftovers.length > 0 && <span className="count">{leftovers.length}</span>}
+        </button>
       </div>
+
+      {place === 'leftovers' ? <Leftovers leftovers={leftovers} dispatch={dispatch} /> : <>
 
       <form className="add" onSubmit={add}>
         <input
@@ -76,6 +83,8 @@ export default function Kitchen({ items, dispatch }) {
           </div>
         </div>
       )}
+
+      </>}
 
       {editing && <ItemSheet key={editing.id} item={editing} onClose={() => setEditingId(null)} dispatch={dispatch} />}
     </div>

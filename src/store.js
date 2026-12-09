@@ -45,7 +45,12 @@ function freshState() {
   const now = Date.now()
   const gear = {}
   for (const [id, name, owned] of DEFAULT_GEAR) gear[id] = { id, name, owned, updatedAt: 0 }
-  return { items: {}, gear, recipes: {}, goals: { list: [], updatedAt: 0 }, events: [], createdAt: now }
+  return {
+    items: {}, gear, recipes: {}, leftovers: {},
+    goals: { list: [], updatedAt: 0 },
+    settings: { household: 2, leftovers: 2, updatedAt: 0 },
+    events: [], createdAt: now,
+  }
 }
 
 export function loadState() {
@@ -54,7 +59,7 @@ export function loadState() {
     if (raw) {
       const parsed = JSON.parse(raw)
       const base = freshState()
-      return { ...base, ...parsed, gear: { ...base.gear, ...parsed.gear }, recipes: parsed.recipes || {}, goals: parsed.goals || base.goals }
+      return { ...base, ...parsed, gear: { ...base.gear, ...parsed.gear }, recipes: parsed.recipes || {}, leftovers: parsed.leftovers || {}, goals: parsed.goals || base.goals, settings: { ...base.settings, ...parsed.settings } }
     }
   } catch { /* storage unavailable: start fresh */ }
   return freshState()
@@ -156,10 +161,36 @@ export function reducer(state, action) {
         if (items[id] && items[id].level !== level) items[id] = { ...items[id], level, updatedAt: now }
       }
       const r = action.recipe
-      return withEvent({ ...state, items }, 'cooked', {
+      let leftovers = state.leftovers || {}
+      const extra = action.leftovers || 0
+      if (extra > 0) {
+        const id = uid()
+        leftovers = {
+          ...leftovers,
+          [id]: { id, recipeId: r.id, title: r.title, shape: r.shape, portions: extra, cookedAt: now, updatedAt: now },
+        }
+      }
+      return withEvent({ ...state, items, leftovers }, 'cooked', {
         recipe: r.title, recipeId: r.id, shape: r.shape, light: !!r.light, heavy: !!r.heavy, feel: action.feel || null,
+        eaters: action.eaters || null, leftovers: extra,
       })
     }
+    case 'eatLeftover': {
+      const l = state.leftovers?.[action.id]
+      if (!l || l.deleted) return state
+      const portions = Math.max(0, l.portions - (action.portions || 1))
+      const next = { ...l, portions, deleted: portions === 0, updatedAt: now }
+      return withEvent({ ...state, leftovers: { ...state.leftovers, [l.id]: next } }, 'ate_leftovers', {
+        recipe: l.title, recipeId: l.recipeId, shape: l.shape, portions: action.portions || 1,
+      })
+    }
+    case 'tossLeftover': {
+      const l = state.leftovers?.[action.id]
+      if (!l || l.deleted) return state
+      return withEvent({ ...state, leftovers: { ...state.leftovers, [l.id]: { ...l, deleted: true, updatedAt: now } } }, 'tossed_leftovers', { recipe: l.title, portions: l.portions })
+    }
+    case 'setSettings':
+      return { ...state, settings: { ...state.settings, ...action.settings, updatedAt: now } }
     case 'ateOut':
       return withEvent(state, 'ate_out', {})
     case 'replace':
@@ -191,6 +222,8 @@ export function mergeStates(local, remote) {
     gear: mergeRecords(local.gear, remote.gear),
     recipes: mergeRecords(local.recipes, remote.recipes),
     goals: (remote.goals?.updatedAt || 0) > (local.goals?.updatedAt || 0) ? remote.goals : local.goals,
+    leftovers: mergeRecords(local.leftovers, remote.leftovers),
+    settings: (remote.settings?.updatedAt || 0) > (local.settings?.updatedAt || 0) ? remote.settings : local.settings,
     events,
   }
 }

@@ -2,9 +2,32 @@ import { useState } from 'react'
 import { GOALS } from '../recipes.js'
 import { EVENT_TEXT, timeAgo } from '../ui.jsx'
 
-export default function You({ goals, gear, events, dispatch }) {
+export default function You({ goals, gear, events, settings, dispatch }) {
   return (
     <div className="you">
+      <section>
+        <h2>Who’s eating</h2>
+        <p className="lead">Sets the starting point for every recipe. You can still change it each time you cook.</p>
+        <div className="seg" role="radiogroup" aria-label="Usually cooking for">
+          {[[1, 'Just me'], [2, 'Two of us']].map(([n, label]) => (
+            <button key={n} role="radio" aria-checked={settings.household === n} className={settings.household === n ? 'on' : ''}
+              onClick={() => dispatch({ type: 'setSettings', settings: { household: n } })}>{label}</button>
+          ))}
+        </div>
+        <p className="field-label">Leftover portions by default</p>
+        <div className="chips">
+          {[0, 1, 2, 3, 4].map((n) => (
+            <button key={n} className={`chip ${settings.leftovers === n ? 'on' : ''}`} aria-pressed={settings.leftovers === n}
+              onClick={() => dispatch({ type: 'setSettings', settings: { leftovers: n } })}>
+              {n === 0 ? 'None' : `${n} extra`}
+            </button>
+          ))}
+        </div>
+        <p className="lead small">{settings.leftovers === 0
+          ? 'Recipes will make just enough for tonight.'
+          : `Recipes will make ${settings.household + settings.leftovers} portions: ${settings.household} for tonight and ${settings.leftovers} for the fridge.`}</p>
+      </section>
+
       <section>
         <h2>Your goals</h2>
         <p className="lead">No counting. Pick what matters and the Cook tab leans toward it, then tells you how the week is going.</p>

@@ -7,6 +7,7 @@ import Cook from './views/Cook.jsx'
 import Recipes from './views/Recipes.jsx'
 import You from './views/You.jsx'
 import RecipeSheet from './views/RecipeSheet.jsx'
+import { liveLeftovers } from './views/Leftovers.jsx'
 
 function greeting() {
   const h = new Date().getHours()
@@ -63,6 +64,8 @@ export default function App() {
     [state.recipes],
   )
   const goals = state.goals?.list || []
+  const settings = state.settings || { household: 2, leftovers: 2 }
+  const leftovers = useMemo(() => liveLeftovers(state), [state.leftovers]) // eslint-disable-line react-hooks/exhaustive-deps
   const readyCount = useMemo(
     () => recipes.filter((r) => !r.side && gearOk(r, state.gear) && checkRecipe(r, items).ready).length,
     [recipes, items, state.gear],
@@ -72,6 +75,10 @@ export default function App() {
 
   let ticket
   if (items.length === 0) ticket = 'Your chef moves in soon. Stock the kitchen so she has something to work with.'
+  else if (leftovers.length > 0) {
+    const total = leftovers.reduce((n, l) => n + l.portions, 0)
+    ticket = `${total} ${total === 1 ? 'portion' : 'portions'} of leftovers in the fridge${leftovers.length === 1 ? `: ${leftovers[0].title.toLowerCase()}` : ''}. Eat those first.`
+  }
   else if (readyCount > 0) ticket = `You can make ${readyCount} ${readyCount === 1 ? 'meal' : 'meals'} right now without shopping.`
   else ticket = `${items.length} on hand${low ? `, ${low} running low` : ''}${out ? `, ${out} out` : ''}. A couple more staples unlock full meals.`
 
@@ -106,15 +113,15 @@ export default function App() {
 
       <main className="main">
         {tab === 'cook' && (
-          <Cook recipes={recipes} items={items} gear={state.gear} goals={goals} events={state.events} dispatch={dispatch}
+          <Cook recipes={recipes} items={items} gear={state.gear} goals={goals} events={state.events} leftovers={leftovers} dispatch={dispatch}
             onOpen={(r) => setOpen({ id: r.id })} onGoTo={setTab} />
         )}
-        {tab === 'kitchen' && <Kitchen items={items} dispatch={dispatch} />}
+        {tab === 'kitchen' && <Kitchen items={items} leftovers={leftovers} dispatch={dispatch} />}
         {tab === 'recipes' && (
           <Recipes recipes={recipes} gear={state.gear} dispatch={dispatch}
             onOpen={(r) => setOpen({ id: r.id })} onPreview={(r) => setOpen({ recipe: r, mode: 'preview' })} />
         )}
-        {tab === 'you' && <You goals={goals} gear={state.gear} events={state.events} dispatch={dispatch} />}
+        {tab === 'you' && <You goals={goals} gear={state.gear} events={state.events} settings={settings} dispatch={dispatch} />}
       </main>
 
       <nav className="bottom" aria-label="Sections">
@@ -126,7 +133,7 @@ export default function App() {
       </nav>
 
       {openRecipe && (
-        <RecipeSheet key={openRecipe.id} recipe={openRecipe} items={items} gear={state.gear} dispatch={dispatch}
+        <RecipeSheet key={openRecipe.id} recipe={openRecipe} items={items} gear={state.gear} settings={settings} dispatch={dispatch}
           mode={openMode} onClose={() => setOpen(null)} />
       )}
 
