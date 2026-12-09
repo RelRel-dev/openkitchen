@@ -1,6 +1,10 @@
 # OpenKitchen
 
-Phase 0: Kitchen (fridge, pantry, freezer, spice rack with plenty / low / out), Gear, an Activity log that every action writes to, and password sync across phone and laptop.
+- **Cook:** recipes ranked by what's in the kitchen, fewest pans, and your goals, plus a this-week strip (cooked vs ate out) with a nudge.
+- **Kitchen:** fridge, pantry, freezer, spice rack, each item plenty / low / out.
+- **Recipes:** 19 starter recipes from Rel's meals, search TheMealDB to save new ones, or write your own.
+- **You:** goals (more protein, more veg, lighter weeknights, cook at home more, spend less), gear, activity log.
+- Password sync across phone and laptop.
 
 ## Run locally
 

@@ -19,8 +19,8 @@ export const LEVELS = [
 
 // Staples pulled from the meals Rel already likes, so filling the kitchen is mostly tapping.
 export const SUGGESTIONS = {
-  fridge: ['Chicken thighs', 'Salmon', 'Steak', 'Butter', 'Broccoli', 'Heavy cream', 'Parmesan', 'Eggs', 'Fresh thyme', 'Garlic'],
-  pantry: ['Rice', 'Spaghetti', 'Penne', 'Tomato sauce', 'Crushed tomatoes', 'Potatoes', 'Sweet potatoes', 'Olive oil', 'Onions', 'Chicken stock'],
+  fridge: ['Chicken thighs', 'Salmon', 'Steak', 'Ground beef', 'Butter', 'Broccoli', 'Heavy cream', 'Parmesan', 'Eggs', 'Fresh thyme', 'Garlic', 'Lemon'],
+  pantry: ['Rice', 'Spaghetti', 'Penne', 'Crushed tomatoes', 'Potatoes', 'Sweet potatoes', 'Olive oil', 'Onions', 'Chicken stock', 'Soy sauce', 'Honey'],
   freezer: ['Mixed vegetables', 'Frozen broccoli', 'Chicken thighs', 'Salmon fillets'],
   rack: ['Salt', 'Black pepper', 'Garlic powder', 'Onion powder', 'Paprika', 'Smoked paprika', 'Dried thyme', 'Italian seasoning', 'Red pepper flakes', 'Cajun seasoning'],
 }
@@ -45,7 +45,7 @@ function freshState() {
   const now = Date.now()
   const gear = {}
   for (const [id, name, owned] of DEFAULT_GEAR) gear[id] = { id, name, owned, updatedAt: 0 }
-  return { items: {}, gear, events: [], createdAt: now }
+  return { items: {}, gear, recipes: {}, goals: { list: [], updatedAt: 0 }, events: [], createdAt: now }
 }
 
 export function loadState() {
@@ -54,7 +54,7 @@ export function loadState() {
     if (raw) {
       const parsed = JSON.parse(raw)
       const base = freshState()
-      return { ...base, ...parsed, gear: { ...base.gear, ...parsed.gear } }
+      return { ...base, ...parsed, gear: { ...base.gear, ...parsed.gear }, recipes: parsed.recipes || {}, goals: parsed.goals || base.goals }
     }
   } catch { /* storage unavailable: start fresh */ }
   return freshState()
@@ -137,6 +137,31 @@ export function reducer(state, action) {
       const gear = { ...state.gear, [id]: { id, name, owned: true, updatedAt: now } }
       return withEvent({ ...state, gear }, 'gear_added', { gear: name })
     }
+    case 'saveRecipe': {
+      const r = { ...action.recipe, updatedAt: now, deleted: false }
+      if (!r.id || r.id.startsWith('starter-')) r.id = 'mine-' + uid()
+      const isNew = !state.recipes[r.id] || state.recipes[r.id].deleted
+      return withEvent({ ...state, recipes: { ...state.recipes, [r.id]: r } }, isNew ? 'recipe_saved' : 'recipe_edited', { recipe: r.title })
+    }
+    case 'deleteRecipe': {
+      const r = state.recipes[action.id]
+      if (!r) return state
+      return { ...state, recipes: { ...state.recipes, [r.id]: { ...r, deleted: true, updatedAt: now } } }
+    }
+    case 'setGoals':
+      return withEvent({ ...state, goals: { list: action.list, updatedAt: now } }, 'goals_set', { goals: action.list })
+    case 'cooked': {
+      const items = { ...state.items }
+      for (const [id, level] of Object.entries(action.levels || {})) {
+        if (items[id] && items[id].level !== level) items[id] = { ...items[id], level, updatedAt: now }
+      }
+      const r = action.recipe
+      return withEvent({ ...state, items }, 'cooked', {
+        recipe: r.title, recipeId: r.id, shape: r.shape, light: !!r.light, heavy: !!r.heavy, feel: action.feel || null,
+      })
+    }
+    case 'ateOut':
+      return withEvent(state, 'ate_out', {})
     case 'replace':
       return action.state
     default:
@@ -164,6 +189,8 @@ export function mergeStates(local, remote) {
     ...local,
     items: mergeRecords(local.items, remote.items),
     gear: mergeRecords(local.gear, remote.gear),
+    recipes: mergeRecords(local.recipes, remote.recipes),
+    goals: (remote.goals?.updatedAt || 0) > (local.goals?.updatedAt || 0) ? remote.goals : local.goals,
     events,
   }
 }

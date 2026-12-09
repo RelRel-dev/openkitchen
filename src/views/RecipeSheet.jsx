@@ -1,0 +1,124 @@
+import { useState } from 'react'
+import { Sheet, LevelPicker } from '../ui.jsx'
+import { checkRecipe, missingGear, isBasic, GEAR_LABEL } from '../recipes.js'
+
+export function shapeTags(recipe) {
+  const t = []
+  if (recipe.shape?.p) t.push('Protein')
+  if (recipe.shape?.v) t.push('Veg')
+  if (recipe.shape?.c) t.push('Filling')
+  return t
+}
+
+export function metaLine(recipe) {
+  const parts = []
+  if (recipe.minutes) parts.push(`${recipe.minutes} min`)
+  if (recipe.dishes) parts.push(recipe.dishes === 1 ? '1 pan to wash' : `${recipe.dishes} pans to wash`)
+  const g = recipe.gear.map((id) => GEAR_LABEL[id] || id)
+  if (g.length) parts.push(g.join(', '))
+  return parts.join(' · ')
+}
+
+// mode: 'book' (in your recipes) or 'preview' (found online, not saved yet)
+export default function RecipeSheet({ recipe, items, gear, dispatch, onClose, mode = 'book', onSaved }) {
+  const [cooking, setCooking] = useState(false)
+  const check = checkRecipe(recipe, items)
+  const needGear = missingGear(recipe, gear)
+  const haveNames = new Set(check.have.map((g) => g.name))
+
+  if (cooking) {
+    return <CookedSheet recipe={recipe} used={check.used} dispatch={dispatch} onClose={onClose} />
+  }
+
+  return (
+    <Sheet title={recipe.title} onClose={onClose} tall>
+      {recipe.image && <img className="recipe-photo" src={recipe.image + '/medium'} alt="" loading="lazy" />}
+      <p className="recipe-meta">{metaLine(recipe) || 'Time not listed'}</p>
+      <div className="tags">
+        {shapeTags(recipe).map((t) => <span key={t} className="tag">{t}</span>)}
+        {recipe.light && <span className="tag">Lighter</span>}
+        {recipe.heavy && <span className="tag quiet">Rich</span>}
+      </div>
+
+      {needGear.length > 0 && <p className="note">Needs gear you haven’t switched on: {needGear.join(', ')}.</p>}
+      {check.ready
+        ? <p className="ready-line">You have everything for this.</p>
+        : <p className="need-line">Still need: {check.missing.map((m) => m.name).join(', ')}</p>}
+
+      <h3>Ingredients</h3>
+      <ul className="ingredients">
+        {recipe.ingredients.map((g, n) => {
+          const basic = isBasic(g)
+          const have = haveNames.has(g.name)
+          return (
+            <li key={n} className={basic ? 'basic' : have ? 'have' : g.optional ? 'opt' : 'miss'}>
+              <span className="mark" aria-hidden="true">{basic ? '·' : have ? '✓' : g.optional ? '○' : '+'}</span>
+              <span className="ing-name">{g.name}{g.optional ? ' (optional)' : ''}</span>
+              {g.qty && <span className="qty">{g.qty}</span>}
+            </li>
+          )
+        })}
+      </ul>
+
+      <h3>Steps</h3>
+      <ol className="steps">
+        {recipe.steps.map((s, n) => <li key={n}>{s}</li>)}
+      </ol>
+      {recipe.link && <p className="source-link"><a href={recipe.link} target="_blank" rel="noreferrer">Original recipe</a></p>}
+
+      <div className="sheet-actions sticky">
+        {mode === 'preview' ? (
+          <button className="primary wide" onClick={() => { dispatch({ type: 'saveRecipe', recipe }); onSaved?.(); onClose() }}>
+            Save to my recipes
+          </button>
+        ) : (
+          <>
+            {recipe.source !== 'starter' && (
+              <button className="ghost danger" onClick={() => { dispatch({ type: 'deleteRecipe', id: recipe.id }); onClose() }}>Remove</button>
+            )}
+            <button className="primary wide" onClick={() => setCooking(true)}>I cooked this</button>
+          </>
+        )}
+      </div>
+    </Sheet>
+  )
+}
+
+const FEELS = [
+  ['loved', 'Loved it'],
+  ['fine', 'It was fine'],
+  ['not-again', 'Not again'],
+]
+
+function CookedSheet({ recipe, used, dispatch, onClose }) {
+  const [levels, setLevels] = useState(() => Object.fromEntries(used.map((i) => [i.id, i.level])))
+  const [feel, setFeel] = useState(null)
+  return (
+    <Sheet title="Nice. What’s left?" onClose={onClose}>
+      <p className="sheet-copy">Mark anything you used up so the kitchen stays right.</p>
+      {used.length > 0 ? (
+        <ul className="items compact">
+          {used.map((item) => (
+            <li key={item.id} className={`item lvl-${levels[item.id]}`}>
+              <span className="item-name static">{item.name}</span>
+              <LevelPicker value={levels[item.id]} label={`How much ${item.name} is left`} onChange={(l) => setLevels({ ...levels, [item.id]: l })} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="empty">None of this recipe’s ingredients are in your kitchen list, so there’s nothing to update.</p>
+      )}
+      <h3>How was it?</h3>
+      <div className="chips">
+        {FEELS.map(([id, label]) => (
+          <button key={id} className={`chip ${feel === id ? 'on' : ''}`} aria-pressed={feel === id} onClick={() => setFeel(feel === id ? null : id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="sheet-actions">
+        <button className="primary wide" onClick={() => { dispatch({ type: 'cooked', recipe, levels, feel }); onClose() }}>Done</button>
+      </div>
+    </Sheet>
+  )
+}
